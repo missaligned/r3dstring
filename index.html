@@ -723,7 +723,6 @@
         <button class="btn" id="addUpload" type="button" title="Put any picture or GIF straight onto the wall">+ Upload</button>
         <button class="btn" id="addMap" type="button" title="A map you can open, expand and draw on">+ Map</button>
         <button class="btn" id="addPhysical" type="button">+ Object</button>
-        <button class="btn" id="addTrinket" type="button">+ Trinket</button>
         <button class="btn" id="addStamp" type="button">+ Stamp</button>
         <button class="btn" id="addPin" type="button">+ Pin</button>
         <button class="btn" id="addFrame" type="button" title="A labeled box: drag its title to move everything inside">+ Frame</button>
@@ -1369,9 +1368,10 @@
 
 var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physical: [150, 200], trinket: [72, 72], stamp: [170, 48], pin: [15, 15], frame: [420, 300], image: [220, 170], map: [360, 270] };
 
-  var SAMPLE_V = 2;
+  var SAMPLE_V = 3;
+  var CASING_IMG = 'data:image/png;base64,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';
   function sample() {
-    var ids = {}; ['frame', 'pol', 'hale', 'lead', 'keeper', 'caller', 'key', 'sym', 'map', 'note', 'cls', 'pin', 'phys'].forEach(function (k) { ids[k] = uid(); });
+    var ids = {}; ['frame', 'pol', 'hale', 'lead', 'keeper', 'caller', 'sym', 'map', 'note', 'cls', 'pin', 'phys'].forEach(function (k) { ids[k] = uid(); });
     var items = [
       { id: ids.frame, type: 'frame', x: 600, y: 370, rot: 0, z: 0, w: 640, h: 520, title: 'The pier, night of 14 Oct', paper: '#9ccbee' },
       { id: ids.pol, type: 'polaroid', x: 70, y: 90, rot: -4, z: 1, gen: 'blank', caption: 'Dr. Hale, 2019', mark: 'missing' },
@@ -1379,7 +1379,6 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
       { id: ids.lead, type: 'sticky', x: 760, y: 90, rot: 3, z: 3, paper: '#f1e07a', shape: 'heart', text: 'Who paid for the boat?? Check the harbor ledger.' },
       { id: ids.keeper, type: 'dossier', kind: 'witness', x: 640, y: 430, rot: -2, z: 4, ref: '0422', title: 'Lighthouse keeper', text: 'Says he saw nothing. Lies about the fog. Log pages 31-34 are torn out.' },
       { id: ids.caller, type: 'polaroid', x: 1340, y: 120, rot: 3, z: 5, gen: 'blank', caption: 'The unlisted number?', mark: 'suspect' },
-      { id: ids.key, type: 'trinket', x: 760, y: 740, rot: 0, z: 6, icon: 'key', nopin: true },
       { id: ids.sym, type: 'sticky', x: 1010, y: 100, rot: -3, z: 7, paper: '#f0a3b6', shape: 'flower', text: 'Same symbol as the Nov. 3 break-in!' },
       { id: ids.map, type: 'map', x: 1330, y: 500, rot: 0, z: 8, w: 380, title: 'Blackwater Harbor', strokes: [
         { c: '#1f5fd1', w: 6, p: [0, 430, 120, 405, 220, 445, 330, 415, 450, 465, 560, 435, 700, 475, 820, 445, 1000, 470] },
@@ -1391,15 +1390,15 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
       { id: ids.note, type: 'sticky', x: 70, y: 470, rot: 2, z: 9, paper: '#9ccbee', shape: 'cloud', text: 'SAMPLE CASE. Use "+ New" under Boards for a blank one. Right-click any item to move it to the Evidence Locker.' },
       { id: ids.cls, type: 'stamp', x: 430, y: 290, rot: -8, z: 12, stamp: 'CLASSIFIED', ink: '#a8221c' },
       { id: ids.pin, type: 'pin', x: 1270, y: 430, rot: 0, z: 10 },
-      { id: ids.phys, type: 'physical', kind: 'casing', x: 1010, y: 430, rot: 3, z: 11, ref: '0012', caption: '9mm casing, found under the pier boards.' }
+      { id: ids.phys, type: 'physical', kind: 'custom', src: CASING_IMG, x: 1010, y: 430, rot: 3, z: 11, ref: '0012', title: 'Shell casing', caption: '9mm casing, found under the pier boards.' }
     ];
     var c = THREADS[0], gold = THREADS[2];
     var links = [
       ['pol', 'hale'], ['hale', 'caller', gold, 'called 11 times', 'b'], ['hale', 'keeper'], ['keeper', 'phys', c, 'found nearby'],
-      ['keeper', 'key'], ['lead', 'sym'], ['sym', 'pin'], ['pin', 'map', c, 'same spot?'], ['caller', 'pin', gold]
+      ['lead', 'sym'], ['sym', 'pin'], ['pin', 'map', c, 'same spot?'], ['caller', 'pin', gold]
     ];
     return {
-      title: 'The Blackwater Lighthouse', surface: 'cork', mode: 'normal', threadColor: c, items: items, sampleV: SAMPLE_V,
+      title: 'The Blackwater Lighthouse', surface: 'cork', mode: 'normal', threadColor: c, items: items.map(function (it) { it.m = 'normal'; return it; }), sampleV: SAMPLE_V,
       threads: links.map(function (l) {
         var t = { id: uid(), a: ids[l[0]], b: ids[l[1]], color: l[2] || c };
         if (l[3]) t.lbl = l[3]; if (l[4]) t.arw = l[4];
@@ -1407,7 +1406,12 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
       })
     };
   }
+  var SAMPLE_V2_SPOTS = 'dossier@330,110|dossier@640,430|frame@600,370|map@1330,500|physical@1010,430|pin@1270,430|polaroid@1340,120|polaroid@70,90|stamp@430,290|sticky@1010,100|sticky@70,470|sticky@760,90|trinket@760,740';
   function oldSample(o) {
+    if (o && o.sampleV === 2 && o.title === 'The Blackwater Lighthouse' && o.threads.length === 9) {
+      var spots = o.items.map(function (i) { return i.type + '@' + i.x + ',' + i.y; }).sort().join('|');
+      return spots === SAMPLE_V2_SPOTS;
+    }
     if (!o || o.sampleV || o.title !== 'The Blackwater Lighthouse') return false;
     var untouched = o.items.length === 11 && o.items.some(function (i) { return i.type === 'polaroid' && i.gen === 'person'; });
     return untouched && o.items.some(function (i) { return i.type === 'sticky' && /^SAMPLE CASE/.test(i.text || ''); });
@@ -1488,6 +1492,8 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
   [ICON_G, ICON_C, ICON_F, ICON_S].forEach(function (mp) { Object.keys(mp).forEach(function (b) { ICON_REV[mp[b]] = b; }); });
   function baseOf(k) { return BASE_ICONS.indexOf(k) > -1 ? k : (ICON_REV[k] || ICON_EXTRA[k] || k); }
   function normalize() {
+    var gone = {}; S.items = S.items.filter(function (it) { if (it.type === 'trinket') { gone[it.id] = 1; return false; } return true; });
+    S.threads = S.threads.filter(function (t) { return !gone[t.a] && !gone[t.b]; });
     S.threadColor = toBase('thread', S.threadColor) || THREADS[0];
     S.items.forEach(function (it) {
       if (it.paper) it.paper = toBase('paper', it.paper);
@@ -1498,7 +1504,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
   }
 
   S = load(INDEX.cur);
-  if (S && INDEX.cur === 'main' && oldSample(S)) S = null;
+  if (S && INDEX.cur === 'main' && oldSample(S) && !INDEX.boards.some(function (b) { return b.id === 'main' && b.cloud; })) S = null;
   S = S || (INDEX.cur === 'main' ? sample() : blank(null));
   normalize();
   if (MODE_SURF[mode()].indexOf(S.surface) < 0) S.surface = MODE_SURF[mode()][0];
@@ -1992,7 +1998,6 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
   $('#addDossier').addEventListener('click', function () { openTray('dossier'); });
   $('#addPhoto').addEventListener('click', function () { openTray('polaroid'); });
   $('#addPhysical').addEventListener('click', function () { openTray('physical'); });
-  $('#addTrinket').addEventListener('click', function () { openTray('trinket'); });
   $('#addStamp').addEventListener('click', function () { openTray('stamp'); });
   $('#addPin').addEventListener('click', function () { closeTray(); add('pin'); say('Drag the pin anywhere, then Tie thread to hook it up.'); });
   $('#file').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; if (f) readPhoto(f); else { replaceId = null; uploadKind = null; } e.target.value = ''; });
@@ -2415,7 +2420,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     S.threadColor = THREADS[0];
     if (tying) setTying(false);
     applyMode(); save();
-    say(m === 'glam' ? 'Glam mode on. Every stamp, trinket, thread and dossier just got an upgrade.' : m === 'corp' ? 'Corporate mode on. Everything is aligned, tidy and documented.' : m === 'fantasy' ? 'Fantasy mode on. Roll for initiative.' : m === 'space' ? 'Rusty space mode on. Power up the reactors.' : defaultHint());
+    say(m === 'glam' ? 'Glam mode on. Every stamp, thread and dossier just got an upgrade.' : m === 'corp' ? 'Corporate mode on. Everything is aligned, tidy and documented.' : m === 'fantasy' ? 'Fantasy mode on. Roll for initiative.' : m === 'space' ? 'Rusty space mode on. Power up the reactors.' : defaultHint());
   });
 
   function arm(btn, idle, armedText, fn) {
@@ -2555,7 +2560,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
   function useCap(n) { try { return (window.claude && window.claude.use) ? Promise.resolve(window.claude.use(n)).then(function (x) { return x || null; }, function () { return null; }) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } }
 
   /* ---- cleaning anything that comes from outside (imports, other people's edits) ---- */
-  var TYPES_OK = { sticky: 1, dossier: 1, polaroid: 1, physical: 1, trinket: 1, stamp: 1, pin: 1, frame: 1, image: 1, map: 1 };
+  var TYPES_OK = { sticky: 1, dossier: 1, polaroid: 1, physical: 1, stamp: 1, pin: 1, frame: 1, image: 1, map: 1 }; /* trinkets retired 2026-11-30, to be reimagined */
   function numv(v, d, lo, hi) { v = +v; if (!isFinite(v)) v = d; return Math.max(lo, Math.min(hi, v)); }
   function tok(v, n) { return typeof v === 'string' && /^[A-Za-z0-9_-]+$/.test(v) && v.length <= (n || 32) ? v : undefined; }
   function hexv(v) { return typeof v === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : undefined; }
@@ -3248,6 +3253,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
         return;
       }
       var raw = c.doc.data() || {}, doc = Object.assign({}, raw, { id: id }), k = ikey(doc), cl = cleanItem(doc);
+      if (raw.type === 'trinket') { me.trinkets = me.trinkets || {}; me.trinkets[id] = 1; if (!me.ro) me.db.doc('boards/' + me.bid + '/items/' + id).delete().catch(function () {}); if (l) { S.items = S.items.filter(function (x) { return x.id !== id; }); me.dirty[id] = 1; changed = true; } return; }
       if (!cl || k == null) return;
       me.last.i[id] = k;
       if (l && ikey(l) === k) return;
@@ -3265,6 +3271,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     checkReady(me);
   }
   function applyThread(me, id, raw) {
+    if (me.trinkets && (me.trinkets[raw.a] || me.trinkets[raw.b])) { delete me.orphans[id]; if (!me.ro) me.db.doc('boards/' + me.bid + '/threads/' + id).delete().catch(function () {}); return false; }
     var ids = {}; S.items.forEach(function (i) { ids[i.id] = 1; });
     var cl = cleanThread(Object.assign({}, raw, { id: id }), ids);
     if (!cl) { me.orphans[id] = raw; return false; }
