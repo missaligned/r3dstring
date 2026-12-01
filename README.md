@@ -26,3 +26,6 @@ There's no build step: these files are served exactly as they are.
 - **Hide from players:** this only hides things on screen. Use the locker for real secrets.
 - **Lobby:** under Share. Shows who's at the table. The GM can kick a player, let them back in, or get a new code.
 - **Keeping data:** each board is also autosaved in the browser. Free Supabase projects pause after 7 days with no activity. Un-pause from the dashboard.
+
+## Cloudflare Workers setup
+Cloudflare may set this repo up as a Worker rather than a Pages project. `wrangler.jsonc` tells it to serve the files in this folder as a static site, and `.assetsignore` keeps the repo's own config files off the site. In the Worker's build settings, leave **Build command** empty and keep **Deploy command** set to `npx wrangler deploy`.

@@ -1,0 +1,8 @@
+{
+  // Cloudflare settings: serve the files in this folder as a static site.
+  "name": "r3dstring",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "."
+  }
+}
