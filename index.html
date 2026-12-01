@@ -698,6 +698,7 @@
   .gnote { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; }
   .gmsg { min-height: 1.3em; margin: 14px 0 6px; color: var(--ink); }
   .gmsg.bad { color: #ff8a80; }
+  .ftsep { flex: 0 0 100%; margin-top: 6px; font: 700 10px var(--mono, monospace); letter-spacing: .16em; text-transform: uppercase; color: #b79cff; }
   .glink { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; padding: 6px; }
 </style>
 
@@ -867,7 +868,7 @@
   <div id="foldTabs"></div>
   <div class="foldrow"><input id="foldName" maxlength="40" autocomplete="off" aria-label="Folder name"><span id="foldCols" class="foldcols"></span></div>
   <div class="foldrow"><button class="btn" id="foldAddImg" type="button">Add files</button><button class="btn" id="foldSaveSel" type="button">Save selected evidence here</button></div>
-  <div class="foldrow"><select class="btn" id="foldScope" aria-label="Where the new folder lives"><option value="local">Personal (this device)</option><option value="sh">Shared (live board)</option><option value="gm">Evidence locker (GM only)</option></select><button class="btn" id="foldNew" type="button">+ New folder</button><button class="btn danger" id="foldDel" type="button">Delete folder</button></div>
+  <div class="foldrow"><select class="btn" id="foldScope" aria-label="Where the new folder lives"><option value="local">Personal (this device)</option><option value="sh">Shared (live board)</option><option value="gm">Inside the Evidence Locker (GM only)</option></select><button class="btn" id="foldNew" type="button">+ New folder</button><button class="btn danger" id="foldDel" type="button">Delete folder</button></div>
   <p class="dnote" id="foldMsg" role="status"></p>
   <div id="foldGrid"></div>
   <p class="dnote" id="foldUse"></p>
@@ -2011,8 +2012,38 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     if (tieFrom === it.id) { tieFrom = null; tieFromPin = false; mark(); say('Pick the first piece of evidence (or a pin).'); return; }
     var a = tieFrom, b = it.id;
     var dup = S.threads.some(function (t) { return (t.a === a && t.b === b) || (t.a === b && t.b === a); });
-    if (!dup) { var nt = { id: uid(), a: a, b: b, color: S.threadColor, m: mode() }; if (tieFromPin) nt.pa = true; if (onPin) nt.pb = true; S.threads.push(nt); }
+    var nt = { id: uid(), a: a, b: b, color: S.threadColor, m: mode() };
+    if (!dup) { if (tieFromPin) nt.pa = true; if (onPin) nt.pb = true; S.threads.push(nt); }
+    else {
+      var pinA = (get(a) || {}).type === 'pin', pinB = (get(b) || {}).type === 'pin';
+      var ao = pinA ? null : freeSpot(a, b), bo = pinB ? null : freeSpot(b, a);
+      if ((pinA && pinB) || (!pinA && !ao) || (!pinB && !bo)) say('No free pin spot left for another string between these two. Drag one of the pins along the edge to make room.');
+      else { if (ao) nt.ao = ao; if (bo) nt.bo = bo; S.threads.push(nt); }
+    }
     tieFrom = b; tieFromPin = !!onPin; mark(); draw(); save();
+  }
+  /* free pin spots: each card has 12 spots around its edge; a spot is taken if a string already ends near it */
+  function localOf(b, p) { var dx = p.x - b.cx, dy = p.y - b.cy, cos = Math.cos(-b.r), sin = Math.sin(-b.r); return { x: dx * cos - dy * sin, y: dx * sin + dy * cos }; }
+  function usedSpots(id) {
+    var out = [];
+    S.threads.forEach(function (t) {
+      if (t.a !== id && t.b !== id) return;
+      var ba = box(t.a), bb = box(t.b); if (!ba || !bb) return;
+      if (t.a === id) out.push(localOf(ba, edgePt(ba, bb.cx, bb.cy, t.ao, t.pa)));
+      if (t.b === id) out.push(localOf(bb, edgePt(bb, ba.cx, ba.cy, t.bo, t.pb)));
+    });
+    return out;
+  }
+  function freeSpot(id, otherId) {
+    var b = box(id), o = box(otherId); if (!b || !o) return null;
+    var hw = b.w / 2 - 9, hh = b.h / 2 - 9;
+    var cand = [[0, -hh], [hw, 0], [0, hh], [-hw, 0], [-hw / 2, -hh], [hw / 2, -hh], [hw, -hh / 2], [hw, hh / 2], [hw / 2, hh], [-hw / 2, hh], [-hw, hh / 2], [-hw, -hh / 2]];
+    var used = usedSpots(id), tgt = localOf(b, { x: o.cx, y: o.cy }), best = null, bd = 1e12;
+    cand.forEach(function (c) {
+      if (used.some(function (u) { return Math.hypot(u.x - c[0], u.y - c[1]) < 24; })) return;
+      var d = Math.hypot(tgt.x - c[0], tgt.y - c[1]); if (d < bd) { bd = d; best = { x: Math.round(c[0]), y: Math.round(c[1]) }; }
+    });
+    return best;
   }
   $('#tie').addEventListener('click', function () { setTying(!tying); });
 
@@ -2764,7 +2795,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
   var foldEl = $('#fold'), foldOpen = false, SCOPE_TAG = { local: 'Device', sh: 'Shared', gm: 'Locker' };
   var PDF_RX = /^data:application\/pdf;base64,[A-Za-z0-9+\/=]+$/, IMG_RX = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
   function allFolders() {
-    var out = FOLD.f.map(function (f) { return { id: f.id, scope: 'local', name: f.name, color: f.color, items: f.items, ref: f }; });
+    var out = FOLD.f.filter(function (f) { return !(f.locker && CL && CL.fold); }).map(function (f) { return { id: f.id, scope: 'local', name: f.name, color: f.color, items: f.items, ref: f }; });
     if (CL && CL.fold) ['sh', 'gm'].forEach(function (sc) {
       var F = CL.fold[sc];
       Object.keys(F.f).map(function (k) { return F.f[k]; }).sort(function (a, b) { return (a.t || 0) - (b.t || 0); }).forEach(function (f) {
@@ -2811,7 +2842,29 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
       if (kind === 'f') F[id] = { id: id, scope: sc, name: strv(d.name, 40) || 'Folder', color: hexv(d.color) || FOLD_COLS[0], t: +d.t || 0 };
       else { var e = cleanEntry(d, id); if (e) F[id] = e; else delete F[id]; }
     });
+    if (sc === 'gm') { me.fold.gm[kind === 'f' ? 'rf' : 're'] = true; if (me.fold.gm.rf && me.fold.gm.re) mergeDeviceLocker(me); }
     if (foldOpen) foldRender();
+  }
+  function dropDeviceFolder(lf) {
+    FOLD.f = FOLD.f.filter(function (x) { return x !== lf; });
+    if (!FOLD.f.length) FOLD.f.push({ id: 'f' + uid(), name: 'Saved', color: FOLD_COLS[0], items: [] });
+    if (FOLD.cur === lf.id) FOLD.cur = FOLD.f[0].id;
+  }
+  function mergeDeviceLocker(me) {
+    if (CL !== me || !me.gmOk || me.merged) return; me.merged = true;
+    var lf = null; FOLD.f.forEach(function (x) { if (x.locker) lf = x; }); if (!lf) return;
+    if (lf.items.length) {
+      var dest = lockerFolder(true); if (!dest) { me.merged = false; return; }
+      var keep = [];
+      lf.items.slice().reverse().forEach(function (en) {
+        var doc = Object.assign({}, en, { fid: dest.id, t: Date.now() }), e = cleanEntry(doc, en.id);
+        if (!e || JSON.stringify(doc).length > 240000) { keep.unshift(en); return; }
+        me.fold.gm.e[e.id] = e; fwrite('gm', 'stash', e.id, doc).catch(function () {});
+      });
+      lf.items = keep;
+    }
+    if (!lf.items.length) dropDeviceFolder(lf);
+    foldSaveLocal(); if (foldOpen) foldRender();
   }
   function foldSubs(me) {
     var db = me.db, none = function () {};
@@ -2821,7 +2874,8 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     }
     sub('sh', 'boards/' + me.bid);
     Promise.resolve(RSB.isGM ? RSB.isGM(me.bid) : false).catch(function () { return false; }).then(function (ok) {
-      if (CL !== me) return; me.gmOk = !!ok; if (ok) sub('gm', 'gm/' + me.bid); if (me.room && me.room.retrack) me.room.retrack(); applyPlayerUI(); if (foldOpen) foldRender(); if (!$('#dlg').hidden) shareRefresh();
+      if (CL !== me) return; me.gmOk = !!ok; if (ok) sub('gm', 'gm/' + me.bid);
+      if (!ok && RSB.checkMember) { var iv = setInterval(function () { if (CL !== me) { clearInterval(iv); return; } RSB.checkMember(me.bid).then(function (m) { if (!m && CL === me) kickedOut(me.bid); }); }, 15000); me.unsubs.push(function () { clearInterval(iv); }); } if (me.room && me.room.retrack) me.room.retrack(); applyPlayerUI(); if (foldOpen) foldRender(); if (!$('#dlg').hidden) shareRefresh();
     });
   }
   function foldTiles() {
@@ -2840,11 +2894,13 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
   }
   function foldRender() {
     var tabs = $('#foldTabs'); tabs.innerHTML = '';
-    var all = allFolders(), cur = foldCur();
+    var all = allFolders(), cur = foldCur(), isL = function (f) { return f.scope === 'gm' || !!(f.ref && f.ref.locker); }, lkHead = false;
+    all = all.filter(function (f) { return !isL(f); }).concat(all.filter(isL));
     all.forEach(function (f) {
-      var b = document.createElement('button'); b.type = 'button'; var isLk = f.scope === 'gm' || !!(f.ref && f.ref.locker);
+      if (isL(f) && !lkHead) { lkHead = true; var h = document.createElement('span'); h.className = 'ftsep'; h.textContent = 'Evidence Locker \u00b7 GM only'; tabs.appendChild(h); }
+      var b = document.createElement('button'); b.type = 'button'; var isLk = isL(f);
       b.className = 'ftab' + (f.id === cur.id ? ' on' : '') + (isLk ? ' gm' : ''); b.dataset.f = f.id;
-      b.innerHTML = '<i style="background:' + f.color + '"></i><span></span><small>' + (f.ref && f.ref.locker ? 'Locker' : SCOPE_TAG[f.scope]) + '</small><em>' + f.items.length + '</em>'; b.querySelector('span').textContent = f.name; tabs.appendChild(b);
+      b.innerHTML = '<i style="background:' + f.color + '"></i><span></span>' + (isLk ? '' : '<small>' + SCOPE_TAG[f.scope] + '</small>') + '<em>' + f.items.length + '</em>'; b.querySelector('span').textContent = f.name; tabs.appendChild(b);
     });
     if (document.activeElement !== $('#foldName')) $('#foldName').value = cur.name;
     $('#foldCols').innerHTML = FOLD_COLS.map(function (c) { return '<button type="button" class="sw' + (c === cur.color ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" aria-label="Folder color"></button>'; }).join('') + '<label class="sw wheel" title="Pick any color"><input type="color" id="foldWheel" value="' + cur.color + '" aria-label="Custom folder color"></label>';
@@ -2872,7 +2928,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     if (sc === 'local') { FOLD.f.push({ id: id, name: 'New folder', color: col, items: [] }); FOLD.cur = id; foldSaveLocal(); }
     else {
       if (!remoteOK(sc)) return;
-      var f = { id: id, scope: sc, name: sc === 'gm' ? 'GM notes' : 'Shared', color: sc === 'gm' ? '#8a5cf0' : col, t: Date.now() };
+      var f = { id: id, scope: sc, name: sc === 'gm' ? 'New locker folder' : 'Shared', color: sc === 'gm' ? '#8a5cf0' : col, t: Date.now() };
       CL.fold[sc].f[id] = f; FOLD.cur = id; fwrite(sc, 'folders', id, { name: f.name, color: f.color, t: f.t }).catch(function () { delete CL.fold[sc].f[id]; foldMsg('Could not create that folder.'); foldRender(); });
     }
     foldMsg(''); foldRender(); $('#foldName').focus(); $('#foldName').select();
@@ -2935,7 +2991,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
   /* ---- evidence locker: GM-only evidence players cannot see until it is revealed ---- */
   function lockerFolder(create) {
     if (CL && CL.fold) {
-      if (!CL.gmOk) return null;
+      if (!CL.gmOk || !CL.fold.gm.rf) return null;
       var F = CL.fold.gm.f, ks = Object.keys(F).sort(function (a, b) { return (F[a].t || 0) - (F[b].t || 0); });
       if (ks.length) return findFold(ks[0]);
       if (!create) return null;
@@ -2951,8 +3007,15 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     if (CL && CL.fold && (CL.ro || !CL.gmOk)) { say('Only the GM can open the Evidence Locker.'); return true; }
     return false;
   }
+  function lockerLoading(retry) {
+    if (!(CL && CL.fold && CL.gmOk && !CL.fold.gm.rf)) return false;
+    var me = CL, n = 0; say('Opening the Evidence Locker\u2026');
+    (function wait() { if (CL !== me) return; if (me.fold.gm.rf) { retry(); return; } if (++n < 40) setTimeout(wait, 250); else say('The Evidence Locker is taking a while to load. Try again in a moment.'); })();
+    return true;
+  }
   function openLocker() {
     if (lockerDenied()) return;
+    if (lockerLoading(openLocker)) return;
     var f = lockerFolder(true); if (!f) return;
     FOLD.cur = f.id; foldSaveLocal(); foldToggle(true);
     foldMsg(CL && CL.fold ? 'Players can never see what is in here. Click or drag an item onto the board to reveal it.' : 'Kept on this device until you share the board live. Click or drag an item onto the board to reveal it.');
@@ -2961,6 +3024,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     var ids = selIds().filter(function (id) { var x = get(id); return x && x.type !== 'frame'; });
     if (!ids.length) { say('Select some evidence on the board first.'); return; }
     if (lockerDenied()) return;
+    if (lockerLoading(moveSelToLocker)) return;
     var f = lockerFolder(true); if (!f) return;
     FOLD.cur = f.id; foldSaveLocal(); foldMsg('');
     var moved = [];
@@ -3162,7 +3226,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     if (!snap.metadata.fromCache) me.got.m = 1;
     if (!snap.exists) {
       if (!snap.metadata.fromCache && !me.created) {
-        var e = curEntry(); if (e) delete e.cloud; saveIndex(); cloudDetach(); say('This online board is gone, or you are no longer on it. What you had stays on this device.'); return;
+        if (!me.gmOk && RSB.user && RSB.user.is_anonymous) { kickedOut(me.bid, 'You are no longer on that board. The GM removed you or closed it.'); return; } var e = curEntry(); if (e) delete e.cloud; saveIndex(); cloudDetach(); say('This online board is gone, or you are no longer on it. What you had stays on this device.'); return;
       }
       checkReady(me); return;
     }
@@ -3359,10 +3423,16 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     $('#caseTitle').readOnly = pl || ro;
     applyVis(); draw(); sync();
   }
-  function kickedOut(bid) {
+  function kickedOut(bid, why) {
     if (!CL || CL.bid !== bid || CL.gmOk) return;
-    var e = curEntry(); if (e) delete e.cloud; saveIndex(); cloudDetach(); closeDlg();
-    say('The GM removed you from this board. What you saw stays on this device.');
+    why = why || 'The GM removed you from that board.';
+    var e = curEntry(); cloudDetach(); closeDlg();
+    clearTimeout(saveT); saveT = null;
+    if (e) { INDEX.boards = INDEX.boards.filter(function (b) { return b.id !== e.id; }); lsDel(bkey(e.id)); lsDel('rsb-cl-' + bid); }
+    if (INDEX.boards.length) { var nx = INDEX.boards[0]; openBoard(nx.id, load(nx.id) || blank(null)); } else openBoard(newBoardId(), blank(null));
+    saveIndex();
+    say(why);
+    if (RSB.openGate) RSB.openGate({ msg: why, bad: true });
   }
   function onMembers(me, snap) {
     if (CL !== me) return;
@@ -3444,7 +3514,7 @@ var DEF = { sticky: [170, 160], dossier: [240, 190], polaroid: [176, 215], physi
     RSB.createBoard(cleanMeta(S)).then(function (r) {
       $('#shareGo').disabled = false;
       e.cloud = r.id; e.code = r.code; saveIndex(); cloudAttach(r.id, { create: true }); cloudFlush(); shareRefresh();
-      say('This board is online. Room code: ' + r.code + '.');
+      say('This board is online. Invite players from the Share menu.');
     }, function (er) { $('#shareGo').disabled = false; $('#shareMsg').textContent = 'Could not put it online: ' + ((er && er.message) || 'error') + '.'; });
   });
   $('#dlgSignIn').addEventListener('click', function () { closeDlg(); if (RSB.openGate) RSB.openGate({}); });
