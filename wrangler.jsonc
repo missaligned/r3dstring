@@ -4,5 +4,10 @@
   "compatibility_date": "2025-09-01",
   "assets": {
     "directory": "."
-  }
+  },
+  // The site answers on the real domain (and www). Cloudflare creates the DNS records on deploy.
+  "routes": [
+    { "pattern": "r3dstring.com", "custom_domain": true },
+    { "pattern": "www.r3dstring.com", "custom_domain": true }
+  ]
 }
