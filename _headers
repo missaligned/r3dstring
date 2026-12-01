@@ -1,0 +1,3 @@
+# Always check for a newer version of the app, so players never run an old copy after an update.
+/*
+  Cache-Control: no-cache
